@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ritika Shivaliya</title>
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050505;
+      --fg: #f5f5f5;
+      --muted: #8a8a8a;
+      --dim: #525252;
+      --link: #c4c4c4;
+      --accent: #ffffff;
+      --rule: #262626;
+      --strip-mid: rgba(5, 5, 5, 0.86);
+      --hud-bg: rgba(5, 5, 5, 0.76);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 360ms ease;
+    }
+
+    body.drag-over::after {
+      content: 'DROP ASCII .HTML / .TXT';
+      position: fixed;
+      inset: 14px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed var(--accent);
+      background: rgba(5, 5, 5, 0.82);
+      backdrop-filter: blur(4px);
+      color: var(--accent);
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    main {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: clamp(2.5rem, 10vh, 5.75rem) 1.75rem 1.5rem;
+      pointer-events: none;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(10px);
+      animation: fadeUp 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .reveal-1 { animation-delay: 40ms; }
+    .reveal-2 { animation-delay: 110ms; }
+    .reveal-3 { animation-delay: 180ms; }
+    .reveal-4 { animation-delay: 260ms; }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      margin: 0 0 0.65rem;
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: clamp(2.85rem, 8.2vw, 5.4rem);
+      font-weight: 400;
+      letter-spacing: -0.025em;
+      line-height: 0.96;
+      white-space: nowrap;
+      color: var(--fg);
+      transition: color 300ms ease;
+      pointer-events: auto;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent);
+      transition: color 300ms ease;
+    }
+
+    .quote {
+      margin: 0 0 2.05rem;
+      min-height: 1.7em;
+      font-size: clamp(0.76rem, 1.25vw, 0.88rem);
+      line-height: 1.65;
+      letter-spacing: 0.02em;
+      color: var(--muted);
+      max-width: 48ch;
+      transition: color 300ms ease;
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem 2rem;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      pointer-events: auto;
+    }
+
+    .links a {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      color: var(--link);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 0.25rem 0;
+      transition: color 160ms ease, opacity 160ms ease;
+    }
+
+    .links .idx {
+      color: var(--dim);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      transition: color 160ms ease;
+    }
+
+    .links:has(a:hover) a:not(:hover),
+    .links:has(a:focus-visible) a:not(:focus-visible) {
+      opacity: 0.28;
+    }
+
+    .links a:hover,
+    .links a:focus-visible {
+      color: var(--accent);
+      outline: none;
+    }
+
+    .links a:hover .idx,
+    .links a:focus-visible .idx {
+      color: var(--accent);
+    }
+
+    .ascii-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .ascii-bg::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 46%;
+      background: linear-gradient(
+        to bottom,
+        var(--bg) 0%,
+        var(--strip-mid) 56%,
+        transparent 100%
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .ascii-bg canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .hud {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.35rem;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.4rem;
+      pointer-events: auto;
+    }
+
+    .hud-cycle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.42rem 0.72rem;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--link);
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 180ms ease, color 180ms ease, background-color 300ms ease;
+    }
+
+    .hud-cycle:hover,
+    .hud-cycle:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+
+    .hud-cycle .hud-idx {
+      color: var(--dim);
+      transition: color 180ms ease;
+    }
+
+    .hud-cycle:hover .hud-idx,
+    .hud-cycle:focus-visible .hud-idx {
+      color: var(--accent);
+    }
+
+    .hud-cycle .hud-arrow {
+      transition: transform 180ms ease;
+    }
+
+    .hud-cycle:hover .hud-arrow {
+      transform: translateX(2px);
+    }
+
+    .hud-hint {
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+      padding-right: 0.15rem;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9);
+      user-select: none;
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: clamp(2.75rem, 10vh, 4.75rem) 1.35rem 1.25rem;
+      }
+
+      h1 {
+        font-size: clamp(2.5rem, 12vw, 3.6rem);
+        margin-bottom: 0.55rem;
+      }
+
+      .quote {
+        margin-bottom: 1.75rem;
+        font-size: 0.78rem;
+      }
+
+      .links {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem 1.25rem;
+      }
+
+      .links a {
+        padding: 0.35rem 0;
+        font-size: 0.78rem;
+      }
+
+      .ascii-bg::before {
+        height: 50%;
+      }
+
+      .hud {
+        right: 1rem;
+        bottom: 1rem;
+      }
+
+      .hud-hint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="reveal reveal-1">Ritika <em>Shivaliya</em></h1>
+    <p class="quote reveal reveal-2" id="rotating-quote" aria-live="polite" title="Click to cycle">computer science engineer.</p>
+
+    <nav aria-label="Primary links" class="reveal reveal-3">
+      <ul class="links">
+        <li>
+          <a href="https://RitikaShivaliya.github.io" target="_blank" rel="noopener noreferrer" data-key="1">
+            <span class="idx">01</span><span class="label" data-text="portfolio">portfolio</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://github.com/RitikaShivaliya" target="_blank" rel="noopener noreferrer" data-key="2">
+            <span class="idx">02</span><span class="label" data-text="github">github</span>
+          </a>
+        </li>
+        <li>
+          <a href="https://www.linkedin.com/in/ritikashivaliya/" target="_blank" rel="noopener noreferrer" data-key="3">
+            <span class="idx">03</span><span class="label" data-text="linkedin">linkedin</span>
+          </a>
+        </li>
+        <li>
+          <a href="mailto:ritikashivaliya94@gmail.com" data-key="4">
+            <span class="idx">04</span><span class="label" data-text="mail">mail</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </main>
+
+  <aside class="hud reveal reveal-4" aria-label="ASCII artwork controls">
+    <button type="button" class="hud-cycle" id="hud-cycle" title="Next artwork (Right Arrow)">
+      <span class="hud-idx" id="hud-idx">01 / 06</span>
+      <span class="hud-sep">&mdash;</span>
+      <span class="hud-name" id="hud-name">loading</span>
+      <span class="hud-arrow" aria-hidden="true">&rarr;</span>
+    </button>
+    <span class="hud-hint">drop .txt / .html</span>
+  </aside>
+
+  <div class="ascii-bg" aria-hidden="true"></div>
+
+  <script>
+    const ASCII_ASSETS = [
+      'assets/girl.html',
+      'assets/tutu.html',
+      'assets/elemental.html',
+      'assets/emotion.html',
+      'assets/reze.html',
+      'assets/nezha.html'
+    ];
+
+    const QUOTES = [
+      'computer science engineer.',
+      'building quiet systems with clean logic.',
+      'turning curiosity into working code.',
+      'somewhere between algorithms and aesthetics.'
+    ];
+
+    const STORAGE_KEY = 'ascii_art_index';
+    const GLYPHS = '.,:;!+?#$@%';
+
+    const theme = {
+      bg: '#050505',
+      accent: '#ffffff',
+      glowRgba: 'rgba(255, 255, 255, 0.045)'
+    };
+
+    let currentIndex = 0;
+
+    function getInitialAssetIndex() {
+      if (!ASCII_ASSETS.length) return -1;
+      try {
+        const stored = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+        const next = Number.isNaN(stored) ? 0 : (stored + 1) % ASCII_ASSETS.length;
+        localStorage.setItem(STORAGE_KEY, String(next));
+        return next;
+      } catch {
+        return Math.floor(Math.random() * ASCII_ASSETS.length);
+      }
+    }
+
+    function saveAssetIndex(idx) {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(idx));
+      } catch {}
+    }
+
+    function formatAssetLabel(path) {
+      const file = path.split('/').pop() || path;
+      return file.replace(/\.(html|txt)$/i, '');
+    }
+
+    function updateHud(index, customName) {
+      const idxEl = document.getElementById('hud-idx');
+      const nameEl = document.getElementById('hud-name');
+      if (!idxEl || !nameEl) return;
+
+      if (customName) {
+        idxEl.textContent = 'CUSTOM';
+        nameEl.textContent = customName;
+        return;
+      }
+
+      const num = String(index + 1).padStart(2, '0');
+      const total = String(ASCII_ASSETS.length).padStart(2, '0');
+      idxEl.textContent = `${num} / ${total}`;
+      nameEl.textContent = formatAssetLabel(ASCII_ASSETS[index]);
+    }
+
+    // --- Shared Glyph Scramble ---
+    const scrambleTimers = new WeakMap();
+
+    function scrambleText(el, target, frameMs = 24) {
+      let frame = 0;
+      const totalFrames = Math.max(10, Math.min(28, target.length * 2));
+
+      clearInterval(scrambleTimers.get(el));
+
+      const id = setInterval(() => {
+        const resolved = Math.floor((frame / totalFrames) * target.length);
+        let out = '';
+
+        for (let i = 0; i < target.length; i++) {
+          out += (i < resolved || target[i] === ' ')
+            ? target[i]
+            : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        }
+
+        el.textContent = out;
+        frame++;
+
+        if (frame > totalFrames) {
+          clearInterval(id);
+          el.textContent = target;
+        }
+      }, frameMs);
+
+      scrambleTimers.set(el, id);
+    }
+
+    document.querySelectorAll('.links a').forEach((link) => {
+      const label = link.querySelector('.label');
+      link.addEventListener('mouseenter', () => scrambleText(label, label.dataset.text, 24));
+      link.addEventListener('focus', () => scrambleText(label, label.dataset.text, 24));
+    });
+
+    // --- Auto-Rotating Quote ---
+    function initQuoteCycler() {
+      const el = document.getElementById('rotating-quote');
+      if (!el || QUOTES.length < 2) return;
+
+      let qIndex = 0;
+      let timer = null;
+
+      function nextQuote() {
+        if (document.hidden) return;
+        qIndex = (qIndex + 1) % QUOTES.length;
+        scrambleText(el, QUOTES[qIndex], 26);
+      }
+
+      function start() {
+        clearInterval(timer);
+        timer = setInterval(nextQuote, 4200);
+      }
+
+      el.addEventListener('click', () => {
+        nextQuote();
+        start();
+      });
+
+      start();
+    }
+
+    // --- Color & Theme Extraction ---
+    function parseRgb(str) {
+      if (!str) return null;
+      str = str.trim();
+      if (str[0] === '#') {
+        const hex = str.slice(1);
+        if (hex.length === 3) {
+          return [
+            parseInt(hex[0] + hex[0], 16),
+            parseInt(hex[1] + hex[1], 16),
+            parseInt(hex[2] + hex[2], 16)
+          ];
+        }
+        if (hex.length === 6) {
+          return [
+            parseInt(hex.slice(0, 2), 16),
+            parseInt(hex.slice(2, 4), 16),
+            parseInt(hex.slice(4, 6), 16)
+          ];
+        }
+      }
+      const m = str.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      return m ? [+m[1], +m[2], +m[3]] : null;
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const l = (max + min) * 0.5;
+      let h = 0, s = 0;
+
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+      }
+
+      return { h, s: s * 100, l: l * 100 };
+    }
+
+    function applyAdaptiveTheme(cells) {
+      let bestScore = -1;
+      let bestHsl = null;
+      let satSum = 0;
+      let count = 0;
+
+      for (let i = 0; i < cells.length; i++) {
+        const rgb = cells[i].rgb;
+        if (!rgb) continue;
+        const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+        satSum += hsl.s;
+        count++;
+
+        if (hsl.l > 22 && hsl.l < 85 && hsl.s > 12) {
+          const lumBalance = 1 - Math.abs(hsl.l - 58) / 58;
+          const score = hsl.s * lumBalance;
+          if (score > bestScore) {
+            bestScore = score;
+            bestHsl = hsl;
+          }
+        }
+      }
+
+      const root = document.documentElement.style;
+      const avgSat = count ? satSum / count : 0;
+
+      if (!bestHsl || avgSat < 8) {
+        theme.bg = '#050505';
+        theme.accent = '#ffffff';
+        theme.glowRgba = 'rgba(255, 255, 255, 0.045)';
+
+        root.setProperty('--bg', '#050505');
+        root.setProperty('--fg', '#f5f5f5');
+        root.setProperty('--accent', '#ffffff');
+        root.setProperty('--link', '#c4c4c4');
+        root.setProperty('--muted', '#8a8a8a');
+        root.setProperty('--dim', '#525252');
+        root.setProperty('--rule', '#262626');
+        root.setProperty('--strip-mid', 'rgba(5, 5, 5, 0.86)');
+        root.setProperty('--hud-bg', 'rgba(5, 5, 5, 0.76)');
+        return;
+      }
+
+      const h = Math.round(bestHsl.h);
+      const s = Math.round(bestHsl.s);
+      const bgS = Math.min(24, Math.max(10, Math.round(s * 0.25)));
+      const accentS = Math.max(55, Math.min(95, s));
+
+      theme.bg = `hsl(${h}, ${bgS}%, 4%)`;
+      theme.accent = `hsl(${h}, ${accentS}%, 68%)`;
+      theme.glowRgba = `hsla(${h}, ${accentS}%, 58%, 0.08)`;
+
+      root.setProperty('--bg', theme.bg);
+      root.setProperty('--fg', `hsl(${h}, ${Math.min(24, Math.round(s * 0.24))}%, 96%)`);
+      root.setProperty('--accent', theme.accent);
+      root.setProperty('--link', `hsl(${h}, ${Math.min(36, Math.round(s * 0.4))}%, 76%)`);
+      root.setProperty('--muted', `hsl(${h}, ${Math.min(24, Math.round(s * 0.28))}%, 56%)`);
+      root.setProperty('--dim', `hsl(${h}, ${Math.min(20, Math.round(s * 0.24))}%, 36%)`);
+      root.setProperty('--rule', `hsl(${h}, ${Math.min(22, Math.round(s * 0.24))}%, 18%)`);
+      root.setProperty('--strip-mid', `hsla(${h}, ${bgS}%, 4%, 0.86)`);
+      root.setProperty('--hud-bg', `hsla(${h}, ${bgS}%, 4%, 0.78)`);
+    }
+
+    function updateFavicon(cells, rows, cols, focalCol) {
+      const size = 64;
+      const pad = 4;
+      const inner = size - pad * 2;
+      const charAspect = 0.54;
+
+      const favCanvas = document.createElement('canvas');
+      favCanvas.width = size;
+      favCanvas.height = size;
+      const fctx = favCanvas.getContext('2d', { alpha: false });
+
+      fctx.fillStyle = theme.bg;
+      fctx.fillRect(0, 0, size, size);
+
+      const artAspect = (cols * charAspect) / rows;
+      const cellH = artAspect > 1.35
+        ? inner / rows
+        : Math.min(inner / (cols * charAspect), inner / rows);
+      const cellW = cellH * charAspect;
+
+      const drawW = cols * cellW;
+      const drawH = rows * cellH;
+
+      let offsetX;
+      if (drawW > inner) {
+        const centered = size * 0.5 - focalCol * cellW;
+        offsetX = Math.max(size - pad - drawW, Math.min(pad, centered));
+      } else {
+        offsetX = (size - drawW) * 0.5;
+      }
+      const offsetY = (size - drawH) * 0.5;
+
+      const blockW = Math.max(1.25, cellW);
+      const blockH = Math.max(1.25, cellH);
+
+      for (let i = 0; i < cells.length; i++) {
+        const cell = cells[i];
+        const x = offsetX + cell.c * cellW;
+        const y = offsetY + cell.r * cellH;
+        if (x + blockW < 0 || x > size || y + blockH < 0 || y > size) continue;
+
+        fctx.fillStyle = cell.color;
+        fctx.fillRect(x, y, blockW, blockH);
+      }
+
+      let link = document.getElementById('dynamic-favicon');
+      if (!link) {
+        link = document.createElement('link');
+        link.id = 'dynamic-favicon';
+        link.rel = 'icon';
+        link.type = 'image/png';
+        document.head.appendChild(link);
+      }
+      link.href = favCanvas.toDataURL('image/png');
+    }
+
+    // --- Full-Page Cover ASCII Canvas Engine ---
+    function initAsciiEngine() {
+      const container = document.querySelector('.ascii-bg');
+      const canvas = document.createElement('canvas');
+      container.appendChild(canvas);
+      const ctx = canvas.getContext('2d', { alpha: false });
+
+      let cells = [];
+      let rows = 1, cols = 1, focalCol = 0, focalRow = 0;
+      let width = 0, height = 0, dpr = 1;
+      let fontSize = 8, charW = 4.8, lineH = 9.2, offsetX = 0, offsetY = 0;
+      let rafId = null;
+      let lastTick = 0;
+      let lastTapTime = 0;
+
+      function parsePreElement(pre) {
+        const parsed = [];
+        let row = 0, col = 0;
+        let minR = Infinity, maxR = -1, minC = Infinity, maxC = -1;
+
+        function walk(node, color) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const text = node.nodeValue;
+            for (let i = 0; i < text.length; i++) {
+              const ch = text[i];
+              if (ch === '\n') {
+                row++;
+                col = 0;
+              } else if (ch !== '\r') {
+                if (ch !== ' ') {
+                  const rgb = parseRgb(color);
+                  const lum = rgb ? (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255 : 0.6;
+                  parsed.push({ r: row, c: col, ch, cur: ch, color, rgb, lum, until: 0 });
+                  if (row < minR) minR = row;
+                  if (row > maxR) maxR = row;
+                  if (col < minC) minC = col;
+                  if (col > maxC) maxC = col;
+                }
+                col++;
+              }
+            }
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            const nextColor = node.style && node.style.color ? node.style.color : color;
+            for (let i = 0; i < node.childNodes.length; i++) {
+              walk(node.childNodes[i], nextColor);
+            }
+          }
+        }
+
+        walk(pre, '#b8b8b8');
+        if (!parsed.length) return false;
+
+        rows = maxR - minR + 1;
+        cols = maxC - minC + 1;
+
+        let weightedCol = 0;
+        let weightedRow = 0;
+        let totalWeight = 0;
+
+        for (let i = 0; i < parsed.length; i++) {
+          parsed[i].r -= minR;
+          parsed[i].c -= minC;
+          const w = 0.15 + parsed[i].lum;
+          weightedCol += parsed[i].c * w;
+          weightedRow += parsed[i].r * w;
+          totalWeight += w;
+        }
+
+        focalCol = totalWeight ? weightedCol / totalWeight : cols * 0.5;
+        focalRow = totalWeight ? weightedRow / totalWeight : rows * 0.5;
+        cells = parsed;
+
+        applyAdaptiveTheme(cells);
+        updateFavicon(cells, rows, cols, focalCol);
+        resize();
+        triggerSweep();
+        return true;
+      }
+
+      function loadRawAscii(raw, customName) {
+        let ok = false;
+        if (raw.includes('<pre')) {
+          const doc = new DOMParser().parseFromString(raw, 'text/html');
+          const pre = doc.querySelector('pre');
+          if (pre) ok = parsePreElement(pre);
+        } else {
+          const tempPre = document.createElement('pre');
+          tempPre.textContent = raw;
+          ok = parsePreElement(tempPre);
+        }
+        if (ok && customName) {
+          updateHud(-1, customName);
+        }
+        return ok;
+      }
+
+      async function loadAsset(index) {
+        if (index < 0 || !ASCII_ASSETS.length) return;
+        currentIndex = index;
+        saveAssetIndex(index);
+        updateHud(index);
+
+        const url = ASCII_ASSETS[index];
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const raw = await res.text();
+          loadRawAscii(raw);
+        } catch (err) {
+          console.error(`Failed to load ${url}:`, err);
+        }
+      }
+
+      function cycleAsset(step = 1) {
+        if (!ASCII_ASSETS.length) return;
+        const next = (currentIndex + step + ASCII_ASSETS.length) % ASCII_ASSETS.length;
+        loadAsset(next);
+      }
+
+      function resize() {
+        const rect = container.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (!cells.length) {
+          ctx.fillStyle = theme.bg;
+          ctx.fillRect(0, 0, width, height);
+          return;
+        }
+
+        ctx.font = `20px 'JetBrains Mono', Consolas, monospace`;
+        const charRatio = ctx.measureText('M').width / 20;
+        const lineRatio = 1.12;
+
+        const fontByW = width / (cols * charRatio);
+        const fontByH = height / (rows * lineRatio);
+        fontSize = Math.max(fontByW, fontByH) * 1.02;
+
+        ctx.font = `${fontSize}px 'JetBrains Mono', Consolas, monospace`;
+        charW = ctx.measureText('M').width;
+        lineH = fontSize * lineRatio;
+
+        const drawW = cols * charW;
+        const drawH = rows * lineH;
+
+        const targetX = width * 0.5 - focalCol * charW;
+        offsetX = drawW > width
+          ? Math.max(width - drawW, Math.min(0, targetX))
+          : (width - drawW) * 0.5;
+
+        const targetY = height * 0.54 - focalRow * lineH;
+        offsetY = drawH > height
+          ? Math.max(height - drawH, Math.min(0, targetY))
+          : (height - drawH) * 0.5;
+
+        draw(performance.now(), false);
+      }
+
+      function draw(now, mutate) {
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, width, height);
+
+        if (cells.length) {
+          const gx = offsetX + focalCol * charW;
+          const gy = offsetY + focalRow * lineH;
+          const gr = Math.max(width, height) * 0.6;
+          const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
+          glow.addColorStop(0, theme.glowRgba);
+          glow.addColorStop(1, 'transparent');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, width, height);
+        }
+
+        ctx.font = `${fontSize}px 'JetBrains Mono', Consolas, monospace`;
+        ctx.textBaseline = 'top';
+
+        let active = 0;
+
+        for (let i = 0; i < cells.length; i++) {
+          const cell = cells[i];
+          const isScrambling = now < cell.until;
+
+          if (isScrambling) {
+            active++;
+            if (mutate) {
+              cell.cur = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            }
+          } else {
+            cell.cur = cell.ch;
+          }
+
+          const x = offsetX + cell.c * charW;
+          const y = offsetY + cell.r * lineH;
+          if (x < -charW || x > width || y < -lineH || y > height) continue;
+
+          ctx.fillStyle = isScrambling ? theme.accent : cell.color;
+          ctx.fillText(cell.cur, x, y);
+        }
+
+        return active > 0;
+      }
+
+      function loop(now) {
+        const shouldMutate = now - lastTick >= 28;
+        if (shouldMutate) lastTick = now;
+
+        if (draw(now, shouldMutate)) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function startLoop() {
+        if (!rafId) {
+          lastTick = 0;
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      function triggerSweep() {
+        if (!cells.length) return;
+        const now = performance.now();
+        for (let i = 0; i < cells.length; i++) {
+          const progress = cells[i].c / cols;
+          cells[i].until = now + 180 + progress * 420 + Math.random() * 140;
+        }
+        startLoop();
+      }
+
+      function triggerLocal(clientX, clientY) {
+        if (!cells.length) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = clientX - rect.left;
+        const my = clientY - rect.top;
+        const radius = Math.max(46, width * 0.06);
+        const rSq = radius * radius;
+        const now = performance.now();
+        let hit = false;
+
+        for (let i = 0; i < cells.length; i++) {
+          const cell = cells[i];
+          const dx = (offsetX + cell.c * charW) - mx;
+          const dy = (offsetY + cell.r * lineH) - my;
+          if (dx * dx + dy * dy <= rSq) {
+            cell.until = now + 180 + Math.random() * 200;
+            hit = true;
+          }
+        }
+
+        if (hit) startLoop();
+      }
+
+      canvas.addEventListener('pointerenter', triggerSweep);
+      canvas.addEventListener('pointermove', (e) => triggerLocal(e.clientX, e.clientY));
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') {
+          const now = performance.now();
+          if (now - lastTapTime < 300) {
+            cycleAsset(1);
+            lastTapTime = 0;
+          } else {
+            triggerLocal(e.clientX, e.clientY);
+            lastTapTime = now;
+          }
+        } else {
+          triggerSweep();
+        }
+      });
+
+      const cycleBtn = document.getElementById('hud-cycle');
+      if (cycleBtn) {
+        cycleBtn.addEventListener('click', () => cycleAsset(1));
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === 'ArrowRight') {
+          cycleAsset(1);
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          cycleAsset(-1);
+          return;
+        }
+        const target = document.querySelector(`.links a[data-key="${e.key}"]`);
+        if (target) target.click();
+      });
+
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth++;
+        document.body.classList.add('drag-over');
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (!dragDepth) document.body.classList.remove('drag-over');
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        document.body.classList.remove('drag-over');
+
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        file.text().then((text) => loadRawAscii(text, formatAssetLabel(file.name)));
+      });
+
+      new ResizeObserver(resize).observe(container);
+      resize();
+      loadAsset(getInitialAssetIndex());
+    }
+
+    function boot() {
+      initQuoteCycler();
+      initAsciiEngine();
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(boot);
+    } else {
+      window.addEventListener('load', boot);
+    }
+  </script>
+</body>
+</html>
